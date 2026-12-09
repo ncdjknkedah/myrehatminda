@@ -163,6 +163,7 @@ body{font-family:'Fredoka',sans-serif;min-height:100vh;overflow-x:hidden}
     <h2 class="text-4xl md:text-5xl font-extrabold text-blue-700 mb-2">X-Break: Gim Minda 🧠</h2>
     <p class="text-lg text-gray-600">Pilih satu. Beberapa minit sahaja sudah cukup untuk segarkan minda.</p>
   </div>
+  <div id="gamesBanner"></div>
   <div id="gamesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-10"></div>
   <div class="text-center"><a href="#/menu" class="text-gray-500 font-bold hover:text-gray-800"><i class="fas fa-home"></i> Menu Utama</a></div>
 </section>
@@ -188,6 +189,8 @@ body{font-family:'Fredoka',sans-serif;min-height:100vh;overflow-x:hidden}
 </main>
 <p class="text-center text-xs text-gray-600 mt-6">© Unit NCD, Jabatan Kesihatan Negeri Kedah · MyRehatMinda bukan alat diagnosis.</p>
 
+<div id="xbPill" class="hidden"></div>
+<div id="xbOverlay" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"></div>
 <div id="printRoot" class="bki"></div>
 
 <script>
@@ -589,10 +592,17 @@ const CawanGame = (() => {
    type:'builtin' → modul dalam fail ini
    type:'link'    → game di URL lain (open:'frame' dalam app | 'tab' tab baru)
    status:'soon'  → kad "Akan Datang"
+   free:true      → tidak tertakluk kepada had sesi X-Break (cth. latihan pernafasan)
    color: nama warna Tailwind (pink, blue, teal, green, yellow, indigo, cyan, rose, orange, purple)
+
+   ⚠️ SYARAT REKA BENTUK GAME BARU (supaya kekal "rehat", bukan gangguan):
+   - Mesti ada penamat semula jadi (nyawa / pusingan / masa tamat).
+   - Tiada leaderboard, streak harian, ganjaran kerana main lama atau kemajuan
+     yang terkumpul tanpa had (incremental / idle game).
+   - Satu pusingan sepatutnya selesai dalam 1–3 minit.
 ===================================================================== */
 const GAMES = [
-  { id:'tenang',  title:'Tenang 1 Minit',        emoji:'🌬️', tag:'Pernafasan', color:'cyan',   desc:'Pernafasan kotak 4-4-4-4 untuk tenangkan minda dengan segera.', type:'builtin', module:BreathingGame },
+  { id:'tenang',  title:'Tenang 1 Minit',        emoji:'🌬️', tag:'Pernafasan', color:'cyan',   desc:'Pernafasan kotak 4-4-4-4 untuk tenangkan minda dengan segera.', type:'builtin', module:BreathingGame, free:true },
   { id:'tepuk',   title:'Irama Tepuk Tangan',    emoji:'👏', tag:'Mikrofon',   color:'pink',   desc:'Tiru rentak tepukan komputer.', type:'builtin', module:ClapGame },
   { id:'isyarat', title:'Ketua Gerak Isyarat',   emoji:'✌️🤟', tag:'Kamera AI', color:'blue',  desc:'Uji koordinasi dengan isyarat rawak menggunakan dua tangan.', type:'builtin', module:GestureGame, badge:'SUKAR!' },
   { id:'jerit',   title:'Gema Kebebasan',        emoji:'🗣️', tag:'Mikrofon',   color:'teal',   desc:'Lepaskan tekanan melalui lontaran suara.', type:'builtin', module:ScreamGame },
@@ -609,20 +619,60 @@ async function loadExtraGames(){
   try{ const r=await fetch('games.json',{cache:'no-store'}); if(!r.ok) return; const extra=await r.json();
     (Array.isArray(extra)?extra:[]).forEach(g=>{ if(!g||!g.id||GAMES.some(x=>x.id===g.id)) return; if(g.type!=='link'&&g.status!=='soon') return;
       const firstSoon=GAMES.findIndex(x=>x.status==='soon'); GAMES.splice(firstSoon<0?GAMES.length:firstSoon,0,g); });
-    renderGamesGrid();
+    if($('#view-games').classList.contains('active')) renderGamesGrid();
   }catch(e){}
 }
 
+/* =====================================================================
+ ► XBreak — sesi bertimer & kuota harian (disimpan dalam peranti sahaja)
+===================================================================== */
+const XBREAK = {
+  sessionMin: 5,     // tempoh satu sesi
+  extendMin: 3,      // lanjutan (sekali sahaja setiap sesi)
+  dailySessions: 3,  // bilangan sesi sehari
+};
+const XBreak = {
+  tick:0,
+  load(){ let st=null; try{ st=JSON.parse(lsGet('mrm_xbreak')||'null'); }catch{}
+    if(!st||st.day!==todayKL()) st={day:todayKL(),used:0,end:0,extended:false};
+    return st; },
+  save(st){ lsSet('mrm_xbreak',JSON.stringify(st)); },
+  active(){ const st=this.load(); return st.end>Date.now(); },
+  left(){ const st=this.load(); return Math.max(0,XBREAK.dailySessions-st.used); },
+  // pulangkan true jika boleh main; mula sesi baru jika perlu
+  begin(){ const st=this.load();
+    if(st.end>Date.now()) return true;
+    if(st.used>=XBREAK.dailySessions) return false;
+    st.used++; st.end=Date.now()+XBREAK.sessionMin*60000; st.extended=false; this.save(st); return true; },
+  extend(){ const st=this.load(); if(st.extended) return false; st.extended=true; st.end=Date.now()+XBREAK.extendMin*60000; this.save(st); return true; },
+  finish(){ const st=this.load(); st.end=0; this.save(st); },
+  startClock(onEnd){ this.stopClock(); const pill=$('#xbPill');
+    const upd=()=>{ const ms=this.load().end-Date.now(); if(ms<=0){ this.stopClock(); onEnd(); return; }
+      const m=Math.floor(ms/60000), sec=Math.floor(ms%60000/1000); pill.innerHTML=`<i class="fas fa-hourglass-half"></i> ${m}:${String(sec).padStart(2,'0')}`;
+      pill.className='fixed top-3 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full shadow-lg font-bold text-white '+(ms<60000?'bg-red-500 animate-pulse':'bg-purple-600'); };
+    upd(); this.tick=setInterval(upd,500); },
+  stopClock(){ clearInterval(this.tick); const p=$('#xbPill'); if(p) p.className='hidden'; },
+  banner(){ const st=this.load(), left=this.left(), act=st.end>Date.now();
+    const dots=Array.from({length:XBREAK.dailySessions},(_,i)=>`<span class="inline-block w-3 h-3 rounded-full mx-0.5 ${i<st.used?'bg-gray-300':'bg-green-500'}"></span>`).join('');
+    return `<div class="max-w-2xl mx-auto mb-8 bg-white/85 rounded-2xl p-4 shadow-sm border border-blue-100 text-sm text-center">
+      <div class="font-bold text-gray-700 mb-1">${dots} &nbsp; Baki sesi X-Break hari ini: <span class="text-blue-700">${left}/${XBREAK.dailySessions}</span></div>
+      <div class="text-gray-500">${act?'<b class="text-purple-700">Sesi sedang berjalan</b> — anda boleh tukar permainan dalam baki masa yang sama.':`Setiap sesi ${XBREAK.sessionMin} minit (boleh lanjut ${XBREAK.extendMin} minit sekali). <b>Tenang 1 Minit</b> tiada had.`}</div></div>`;
+  }
+};
+
 function renderGamesGrid(){
+  const locked = !XBreak.active() && XBreak.left()===0;
+  $('#gamesBanner').innerHTML = XBreak.banner() + (locked?`<div class="max-w-2xl mx-auto -mt-4 mb-8 bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-center"><div class="text-3xl mb-1">🌙</div><b>Kuota X-Break hari ini sudah habis.</b><br><span class="text-sm">Terima kasih kerana berehat dengan bijak. Jumpa esok! Tenang 1 Minit masih boleh digunakan.</span></div>`:'');
   $('#gamesGrid').innerHTML = GAMES.map((g,i)=>{
     if(g.status==='soon') return `<div class="bg-gray-100/60 p-6 rounded-3xl border-2 border-dashed border-gray-300 text-center opacity-70 flex flex-col justify-center"><div class="text-4xl mb-3 grayscale">${g.emoji}</div><h3 class="text-sm font-bold text-gray-500 mb-2">${esc(g.title)}</h3><span class="text-xs bg-gray-200 text-gray-600 px-3 py-1 rounded-full font-bold w-max mx-auto">Akan Datang</span></div>`;
-    const c=g.color||'blue';
-    return `<a href="#/game/${g.id}" class="card-tile relative p-6 border-2 border-${c}-200 text-center flex flex-col justify-between pop-in" style="animation-delay:${i*.05}s">
+    const c=g.color||'blue', off=locked&&!g.free;
+    return `<a ${off?'':`href="#/game/${g.id}"`} class="card-tile relative p-6 border-2 border-${c}-200 text-center flex flex-col justify-between pop-in ${off?'opacity-50 grayscale pointer-events-none':''}" style="animation-delay:${i*.05}s">
       ${g.badge?`<div class="absolute -top-3 -right-3 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">${esc(g.badge)}</div>`:''}
+      ${g.free?`<div class="absolute -top-3 -left-3 bg-cyan-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">Tiada had</div>`:''}
       <div><div class="text-5xl mb-3">${g.emoji}</div><h3 class="text-lg font-bold text-${c}-600 mb-2">${esc(g.title)}</h3>
       <span class="bg-${c}-100 text-${c}-700 text-[10px] px-2 py-1 rounded-full uppercase font-bold block mx-auto w-max">${esc(g.tag||'')}</span>
       <p class="text-xs text-gray-500 mt-2 mb-4">${esc(g.desc||'')}</p></div>
-      <span class="bg-${c}-500 text-white font-bold py-2 px-6 rounded-full text-sm w-full block">Main ${g.type==='link'&&g.open==='tab'?'<i class="fas fa-external-link-alt text-xs"></i>':''}</span></a>`;
+      <span class="bg-${c}-500 text-white font-bold py-2 px-6 rounded-full text-sm w-full block">${off?'<i class="fas fa-lock"></i> Esok':'Main'} ${g.type==='link'&&g.open==='tab'?'<i class="fas fa-external-link-alt text-xs"></i>':''}</span></a>`;
   }).join('') + `<div class="col-span-full mt-4">${HELP_HTML}</div>`;
 }
 
@@ -630,17 +680,34 @@ let activeGame=null;
 function openGame(id){
   const g=GAMES.find(x=>x.id===id && x.status!=='soon');
   const host=$('#gameHost'); if(!g){ host.innerHTML='<p class="py-10">Permainan tidak dijumpai.</p>'; return; }
+  if(!g.free){
+    if(!XBreak.begin()){ location.replace('#/games'); return; }
+    XBreak.startClock(()=>timeUp(g));
+  }
   Stats.bump(['games','game_'+g.id]);
   if(g.type==='link'){
     if(g.open==='tab'){ window.open(g.url,'_blank'); location.hash='#/games'; return; }
-    host.innerHTML=`<div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="text-2xl font-extrabold text-${g.color||'blue'}-600">${g.emoji} ${esc(g.title)}</h2>
-      <a href="${esc(g.url)}" target="_blank" class="text-sm font-bold text-gray-600 bg-white px-4 py-2 rounded-full border"><i class="fas fa-external-link-alt"></i> Buka di tab baru</a></div>
+    host.innerHTML=`<h2 class="text-2xl font-extrabold text-${g.color||'blue'}-600 mb-3">${g.emoji} ${esc(g.title)}</h2>
       <div class="frame-wrap"><iframe src="${esc(g.url)}" allow="camera; microphone; fullscreen; autoplay" loading="lazy"></iframe></div>`;
     activeGame=null; return;
   }
   host.innerHTML='<div class="fade-in"></div>'; activeGame=g.module; g.module.mount(host.firstChild);
 }
-function closeGame(){ if(activeGame){ try{activeGame.unmount()}catch(e){} activeGame=null; } $('#gameHost').innerHTML=''; }
+function closeGame(){ XBreak.stopClock(); $('#xbOverlay').classList.add('hidden'); if(activeGame){ try{activeGame.unmount()}catch(e){} activeGame=null; } $('#gameHost').innerHTML=''; }
+function timeUp(g){
+  if(activeGame){ try{activeGame.unmount()}catch(e){} activeGame=null; }
+  $('#gameHost').innerHTML='';
+  const canExt=!XBreak.load().extended, ov=$('#xbOverlay');
+  ov.innerHTML=`<div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl pop-in">
+    <div class="text-6xl mb-3">🌿</div><h3 class="text-2xl font-extrabold text-purple-700 mb-2">Rehat selesai!</h3>
+    <p class="text-gray-600 mb-6">Minda dah segar? Jom sambung tugas dengan tenaga baharu 💪</p>
+    <a href="#/menu" class="block bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-bold py-3 rounded-full mb-3">Kembali Bertugas</a>
+    ${canExt?`<button id="xbExt" class="block w-full bg-gray-100 text-gray-700 font-bold py-3 rounded-full">+${XBREAK.extendMin} minit lagi (sekali sahaja)</button>`:'<p class="text-xs text-gray-400">Sesi ini telah dilanjutkan.</p>'}
+    <p class="text-xs text-gray-400 mt-4">Baki sesi hari ini: ${XBreak.left()}/${XBREAK.dailySessions}</p></div>`;
+  ov.classList.remove('hidden');
+  const b=$('#xbExt'); if(b) b.onclick=()=>{ XBreak.extend(); ov.classList.add('hidden'); openGame(g.id); };
+  if(!canExt) XBreak.finish();
+}
 
 /* =====================================================================
  ► Stats — kaunter pengguna (Firebase Firestore, kiraan sahaja, tiada data peribadi)
