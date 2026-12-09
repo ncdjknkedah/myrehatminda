@@ -202,10 +202,17 @@ body{font-family:'Fredoka',sans-serif;min-height:100vh;overflow-x:hidden}
 const CONFIG = {
   appName: 'MyRehatMinda',
   // Tarikh mula kaunter dikira (dipaparkan "sejak ...")
-  launchDate: '2026-12-15',
+  launchDate: '2026-12-09',
   // Kaunter pengguna: isi config Firebase (Project settings → Your apps → Web).
   // Biarkan null jika belum disediakan — app tetap berfungsi tanpa kaunter.
-  firebase: null,
+  firebase: {
+    apiKey: "AIzaSyD4UsexVcH8lltjW0k-m_XfIiH0hZpujRk",
+    authDomain: "myrehatminda.firebaseapp.com",
+    projectId: "myrehatminda",
+    storageBucket: "myrehatminda.firebasestorage.app",
+    messagingSenderId: "380816438530",
+    appId: "1:380816438530:web:0f93e23ecf2d281001be1b"
+  },
   /* contoh:
   firebase: {
     apiKey: "AIza...", authDomain: "myrehatminda.firebaseapp.com",
