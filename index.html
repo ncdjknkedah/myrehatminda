@@ -134,15 +134,10 @@ body{font-family:'Fredoka',sans-serif;min-height:100vh;overflow-x:hidden}
   <p class="text-lg text-gray-600 mb-2 font-medium">Rehat sekejap, tenangkan fikiran, kenali tahap kesejahteraan minda anda.</p>
   <p class="text-sm text-gray-500 mb-8">Untuk warga Jabatan Kesihatan Negeri Kedah</p>
 
-  <div class="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto text-left">
-    <a href="#/games" class="card-tile p-6 border-2 border-blue-200 block">
-      <div class="text-5xl mb-3">🎮</div>
-      <h2 class="text-2xl font-extrabold text-blue-700 mb-1">X-Break: Gim Minda</h2>
-      <p class="text-gray-600 text-sm">Rehat 3–5 minit. Latihan pernafasan, asah fokus dan lepaskan tekanan melalui permainan interaktif.</p>
-    </a>
+  <div class="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto text-left">
     <a href="#/saringan" class="card-tile p-6 border-2 border-pink-200 block">
-      <div class="text-5xl mb-3">📋</div>
-      <h2 class="text-2xl font-extrabold text-pink-700 mb-1">Saringan Minda Staf</h2>
+      <div class="text-5xl mb-3">💬</div>
+      <h2 class="text-2xl font-extrabold text-pink-700 mb-1">Are You OK? Jom Mulakan Saringan</h2>
       <p class="text-gray-600 text-sm">Semak tahap kemurungan & kebimbangan. <b>Boleh tanpa nama.</b> Dapatkan nasihat dan jana borang rujukan kendiri jika perlu.</p>
     </a>
     <a href="#/audit" class="card-tile p-6 border-2 border-purple-200 block">
@@ -150,11 +145,11 @@ body{font-family:'Fredoka',sans-serif;min-height:100vh;overflow-x:hidden}
       <h2 class="text-2xl font-extrabold text-purple-700 mb-1">Audit Tangki Tenaga</h2>
       <p class="text-gray-600 text-sm">Ukur tenaga Fizikal, Mental, Emosi & Tingkah Laku, kemudian bina pelan tindakan anda.</p>
     </a>
-    <div class="card-tile p-6 border-2 border-orange-200" onclick="window.open(CONFIG.links.ipw,'_blank')">
-      <div class="text-5xl mb-3">🎨</div>
-      <h2 class="text-2xl font-extrabold text-orange-600 mb-1">Personaliti Warna</h2>
-      <p class="text-gray-600 text-sm">Kenali keperibadian dominan dan gaya kerja anda (IPW). <i class="fas fa-external-link-alt text-xs"></i></p>
-    </div>
+    <a href="#/games" class="card-tile p-6 border-2 border-blue-200 block">
+      <div class="text-5xl mb-3">🎮</div>
+      <h2 class="text-2xl font-extrabold text-blue-700 mb-1">X-Break: Gim Minda</h2>
+      <p class="text-gray-600 text-sm">Rehat 3–5 minit. Latihan pernafasan, asah fokus dan lepaskan tekanan melalui permainan interaktif.</p>
+    </a>
   </div>
 
   <div id="usageCounter" class="mt-10 inline-flex flex-wrap justify-center items-center gap-3 bg-white/80 px-5 py-3 rounded-2xl shadow-sm border border-purple-100 text-sm"></div>
@@ -461,7 +456,7 @@ const ScreamGame = (() => {
       <div id="sPriv" class="sp">${card(`<h3 class="text-xl font-bold text-teal-600 mb-3 text-center">🛡️ Jaminan Privasi</h3><ul class="list-disc list-inside text-gray-600 mb-4 space-y-1"><li>Hanya kekuatan bunyi diukur, secara masa nyata.</li><li>Tiada suara dirakam atau disimpan.</li><li>Tiada luahan dihantar ke mana-mana pelayan.</li></ul>
         <p class="text-xs text-gray-500 mb-2">Tip: cari ruang tertutup supaya rakan sekerja tidak terkejut 😊</p>${btn('s1','Saya Setuju')}`)}</div>
       <div id="sIntro" class="sp hidden">${card(`<h3 class="text-xl font-bold text-teal-600 mb-3 text-center">Mengapa menjerit?</h3><p class="text-sm text-gray-700 mb-3">Bukti klinikal untuk terapi jeritan masih terhad, tetapi aktiviti meluahkan emosi seperti berteriak, menyanyi atau mendengar muzik boleh membantu melepaskan ketegangan.</p>
-        <p class="text-sm italic bg-teal-50 border-l-4 border-teal-500 p-2 rounded-r-lg mb-2">Ini alat bantuan sementara dan <b>mungkin tidak menyelesaikan masalah anda</b>. Jika beban berterusan, cuba Saringan Minda Staf.</p>${btn('s2','Faham & Teruskan')}`)}</div>
+        <p class="text-sm italic bg-teal-50 border-l-4 border-teal-500 p-2 rounded-r-lg mb-2">Ini alat bantuan sementara dan <b>mungkin tidak menyelesaikan masalah anda</b>. Jika beban berterusan, cuba "Are You OK? Jom Mulakan Saringan".</p>${btn('s2','Faham & Teruskan')}`)}</div>
       <div id="sInput" class="sp hidden">${card(`<p class="font-bold mb-2">Luahkan beban anda di sini (tidak disimpan):</p><textarea id="sTxt" class="inp h-28 mb-2" placeholder="Tulis luahan, atau tulis 'rahsia'..."></textarea>${btn('s3','Sahkan Luahan')}`)}</div>
       <div id="sReady" class="sp hidden">${card(`<p class="text-xl font-bold mb-2 text-center">Tarik nafas panjang...</p><p class="text-gray-600 mb-4 text-center">Setiap sesi 10 saat. Tekan bila sudah sedia.</p>${btn('s4','MULAKAN SEKARANG')}`)}</div>
       <div id="sCount" class="sp hidden">${card(`<p class="text-2xl font-bold text-gray-600 mb-4 text-center">Bersedia...</p><h1 id="sCD" class="text-8xl font-extrabold text-teal-500 text-center animate-pulse">3</h1>`)}</div>
@@ -756,7 +751,7 @@ const Saringan = (() => {
   const anonBadge = () => S.anon ? '<div class="text-center mb-4"><span class="bg-gray-800 text-white text-xs font-bold px-3 py-1 rounded-full"><i class="fas fa-user-secret"></i> Mod Tanpa Nama</span></div>' : '';
 
   function render(){ const r=R();
-    if(S.step==='intro'){ r.innerHTML = header('Saringan Minda Staf 📋','Saringan ringkas kemurungan & kebimbangan (Whooley, GAD-2, PHQ-9, GAD-7)') + `
+    if(S.step==='intro'){ r.innerHTML = header('Are You OK? Jom Mulakan Saringan 💬','Saringan ringkas kemurungan & kebimbangan (Whooley, GAD-2, PHQ-9, GAD-7)') + `
       <div class="max-w-2xl mx-auto">
       <div class="bg-indigo-50 border-l-8 border-indigo-400 p-5 rounded-r-2xl mb-6 text-sm leading-relaxed">
         <p class="mb-2"><b>Privasi anda:</b> jawapan diproses dalam peranti anda sahaja. Tiada nama, jawapan atau keputusan dihantar ke mana-mana pelayan. App hanya mengira <i>bilangan</i> saringan yang dibuat.</p>
@@ -1065,7 +1060,7 @@ const Audit=(()=>{
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">${cards}</div>
       <div class="bg-white/80 p-6 rounded-3xl mb-8 shadow-xl"><div class="flex flex-col md:flex-row justify-between items-center mb-4 border-b pb-4"><div><h3 class="text-2xl font-bold">Jumlah Keseluruhan</h3><p class="text-sm text-gray-500">Min: 40 | Maks: 200</p></div><div class="text-4xl font-extrabold text-indigo-700 bg-indigo-100 px-6 py-3 rounded-2xl">${total} / 200</div></div>
       <p class="text-sm"><b class="text-red-500">⚠️ Kitaran bahaya:</b> Mental fatigue → Emotional depletion → Behavioral withdrawal → <b>Burnout kronik</b>. Tangki fizikal penuh <b>tidak menjamin</b> tangki mental & emosi penuh.</p>
-      ${total<120?'<p class="mt-3 bg-pink-50 border border-pink-200 p-3 rounded-xl text-sm">Skor anda agak rendah. Pertimbangkan <a href="#/saringan" class="font-bold text-pink-700 underline">Saringan Minda Staf</a> untuk semakan lanjut.</p>':''}</div>
+      ${total<120?'<p class="mt-3 bg-pink-50 border border-pink-200 p-3 rounded-xl text-sm">Skor anda agak rendah. Pertimbangkan <a href="#/saringan" class="font-bold text-pink-700 underline">Are You OK? Jom Mulakan Saringan</a> untuk semakan lanjut.</p>':''}</div>
       <div class="text-center"><button id="auAP" class="btn-bounce bg-gradient-to-r from-green-400 to-green-600 text-white font-bold py-4 px-10 rounded-full shadow-xl text-xl">Jom Bina Pelan Tindakan <i class="fas fa-clipboard-list ml-2"></i></button></div>`;
       setTimeout(()=>$$('.tank-liquid',r).forEach(e=>e.style.height=e.dataset.h+'%'),300);
       $('#auAP',r).onclick=()=>{ A.step='plan'; render(); };
