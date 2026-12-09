@@ -125,7 +125,7 @@ body{font-family:'Fredoka',sans-serif;min-height:100vh;overflow-x:hidden}
   <div class="text-xs md:text-sm font-bold text-gray-600 bg-white/70 px-3 py-1 rounded-full">JKN Kedah · X-Break</div>
 </div>
 
-<main class="max-w-6xl mx-auto glass-card p-5 md:p-10 relative">
+<main class="max-w-6xl mx-auto glass-card p-5 md:p-10 relative" style="overflow-wrap:anywhere;overflow-x:hidden">
 
 <!-- ================= MENU ================= -->
 <section id="view-menu" class="view text-center py-4">
@@ -686,7 +686,7 @@ const Stats = {
   },
   async renderPage(){
     const R=$('#statsRoot');
-    R.innerHTML=`<div class="text-center mb-8"><h2 class="text-4xl font-extrabold text-purple-700 mb-2">Statistik Penggunaan 📊</h2><p class="text-gray-600">Kiraan sahaja. Tiada nama, jawapan atau keputusan saringan individu disimpan.</p></div><div id="stBody" class="text-center text-gray-500"><i class="fas fa-spinner fa-spin"></i> Memuatkan...</div>
+    R.innerHTML=`<div class="text-center mb-8"><h2 class="text-4xl font-extrabold text-purple-700 mb-2">Statistik Penggunaan 📊</h2><p class="text-gray-600">Kiraan sahaja. Tiada nama, jawapan atau keputusan saringan individu disimpan.</p></div><div id="stBody" class="text-center text-gray-500" style="overflow-wrap:anywhere"><i class="fas fa-spinner fa-spin"></i> Memuatkan...</div>
       <div class="text-center mt-8"><a href="#/menu" class="text-gray-500 font-bold"><i class="fas fa-home"></i> Menu Utama</a></div>`;
     const B=$('#stBody');
     if(!CONFIG.firebase){ B.innerHTML='<p class="bg-yellow-50 border border-yellow-200 p-4 rounded-xl">Kaunter belum disambung. Isi <code>CONFIG.firebase</code> dalam index.html.</p>'; return; }
@@ -694,8 +694,8 @@ const Stats = {
     if(!this.db){ B.textContent='Kaunter tidak dapat dimuatkan.'; return; }
     try{
       const g=await this.getGlobal();
-      const q=await this.db.collection(CONFIG.dailyCollection).orderBy(firebase.firestore.FieldPath.documentId(),'desc').limit(60).get();
-      const days=q.docs.map(d=>({date:d.id,...d.data()}));
+      const q=await this.db.collection(CONFIG.dailyCollection).get();
+      const days=q.docs.map(d=>({date:d.id,...d.data()})).sort((x,y)=>y.date.localeCompare(x.date)).slice(0,60);
       const n=v=>(v||0).toLocaleString('ms-MY');
       const tile=(lbl,v,c)=>`<div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-${c}-100"><div class="text-3xl font-extrabold text-${c}-600">${n(v)}</div><div class="text-xs font-bold text-gray-500 uppercase">${lbl}</div></div>`;
       const gameRows=GAMES.filter(x=>x.status!=='soon').map(x=>`<tr class="border-t"><td class="py-1 text-left">${x.emoji} ${esc(x.title)}</td><td class="text-right font-bold">${n(g['game_'+x.id])}</td></tr>`).join('');
@@ -711,7 +711,7 @@ const Stats = {
       $('#stCsv').onclick=()=>{ const h='tarikh,pengguna,lawatan,saringan,saringan_tanpa_nama,rujukan,audit,permainan\n';
         const body=days.slice().reverse().map(d=>[d.date,d.devices||0,d.visits||0,d.screenings||0,d.screenAnon||0,d.referrals||0,d.audits||0,d.games||0].join(',')).join('\n');
         const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([h+body],{type:'text/csv'})); a.download=`myrehatminda_statistik_${todayKL()}.csv`; a.click(); };
-    }catch(e){ B.textContent='Gagal memuatkan statistik: '+e.message; }
+    }catch(e){ B.textContent='Gagal memuatkan statistik. Sila cuba sebentar lagi.'; console.warn(e); }
   }
 };
 
@@ -958,147 +958,4 @@ function formHTML(D){
    <tr><td class="h" rowspan="2">2) MAKLUMAT MOBILITI/<br>&nbsp;&nbsp;&nbsp;&nbsp;KETIDAKUPAYAAN KLIEN :</td><td colspan="3">${ck(D.oku==='Bukan OKU','Bukan OKU')} ${ck(D.oku==='OKU','OKU')}</td></tr>
    <tr><td colspan="3" style="font-size:8.5pt">${['Fizikal','Mental','Pendengaran','Pertuturan','Penglihatan','Pembelajaran','Berjalan','Bedridden','Crutches','Lain-lain'].map(x=>ck(D.oku==='OKU'&&D.okuJenis.includes(x),x)).join(' ')} ${D.okuLain?'Nyatakan : '+f(D.okuLain):''}</td></tr>
    <tr><td class="h">3) NAMA :</td><td colspan="3">${f(D.nama.toUpperCase())}</td></tr>
-   <tr><td class="h">4) NO.KP / PASPORT :</td><td>${f(D.kp)}</td><td class="h" style="width:12%">5) UMUR :</td><td>${f(D.umur)}</td></tr>
-   <tr><td class="h">6) JANTINA :</td><td colspan="3">${ck(D.jantina==='Lelaki','Lelaki')} ${ck(D.jantina==='Perempuan','Perempuan')}</td></tr>
-   <tr><td class="h">7) AGAMA :</td><td colspan="3">${['Islam','Kristian','Hindu','Buddha'].map(x=>ck(D.agama===x,x)).join(' ')} ${ck(D.agama==='Lain-Lain','Lain-Lain :')} ${f(D.agama==='Lain-Lain'?D.agamaLain:'')}</td></tr>
-   <tr><td class="h">8) BANGSA :</td><td colspan="3">${['Melayu','Cina','India','Bumiputera'].map(x=>ck(D.bangsa===x,x)).join(' ')} ${ck(D.bangsa==='Lain-Lain','Lain-Lain :')} ${f(D.bangsa==='Lain-Lain'?D.bangsaLain:'')}</td></tr>
-   <tr><td class="h">9) KEWARGANEGARAAN :</td><td colspan="3">${ck(D.warga==='Warganegara','Warganegara')} ${ck(D.warga==='Bukan Warganegara','Bukan Warganegara')}</td></tr>
-   <tr><td class="h">10) NO. TEL. RUMAH/HP:</td><td>${f(D.tel)}</td><td class="h" colspan="2">11) NO. TEL. PEJABAT/WARIS : ${f(D.telWaris)}</td></tr>
-   <tr><td class="h">12) STATUS PERKAHWINAN :</td><td colspan="3">${['Bujang','Berkahwin','Bercerai','Balu / Duda'].map(x=>ck(D.kahwin===x,x)).join(' ')}</td></tr>
-   <tr><td class="h">13) KATEGORI PEKERJAAN :</td><td colspan="3" style="font-size:8.5pt">${['Kerajaan','Swasta','Bekerja Sendiri','Tidak Bekerja','Pesara','Pelajar'].map(x=>ck(D.kerja===x,x)).join(' ')}</td></tr>
-   <tr><td class="h">14) JAWATAN/GRED :</td><td colspan="3">${f(D.jawatan)}</td></tr>
-   <tr><td class="h">15) ALAMAT RUMAH /PEJABAT :</td><td colspan="3">${f(D.alamat)}</td></tr>
-  </table>
-  <div class="sec"><b>16) ISU YANG DIHADAPI (DINYATAKAN OLEH KLIEN) :</b><br>${f(isuParts.filter(Boolean).join('\n')).replace(/\n/g,'<br>')}
-   <div style="margin-top:4px"><b>17) TUJUAN RUJUKAN :</b></div>
-   <table style="margin-top:2px">${['psikiatri','perubatan','sosial','keluarga','kerja'].map(tujRow).join('')}</table>
-   <div style="margin-top:4px"><b>JENIS SOKONGAN DIPOHON :</b> ${['Kaunseling','Penilaian Pegawai Perubatan','Penilaian Pakar Psikiatri'].map(x=>ck(D.sokongan.includes(x),x)).join(' ')}</div></div>
-  <div class="sec"><b>18) PENGAKUAN DAN PERSETUJUAN KLIEN (WAJIB ISI)</b>
-   <div style="margin-left:10px"><b>a.</b> Saya membuat rujukan kaunseling ini secara sukarela untuk diri sendiri &nbsp; ${ck(true,'Ya')}<br>
-   <b>b.</b> Penyediaan laporan sesi kaunseling &nbsp; ${ck(D.laporan==='Ya','Ya')} ${ck(D.laporan==='Tidak','Tidak')}<br><span class="small">* Nota: Laporan sesi kaunseling hanya akan dikeluarkan <b>selepas tiga kali pertemuan sesi kaunseling</b>.</span><br>
-   <b>c.</b> Saya bersetuju dihubungi oleh Unit Psikologi Kaunseling melalui &nbsp; ${['Telefon','WhatsApp','Emel'].map(x=>ck(D.hubungi.includes(x),x)).join(' ')}</div></div>
-  <div class="sec" style="min-height:17mm"><b>19) MAKLUMAT PERUJUK — RUJUKAN KENDIRI (WAJIB ISI)</b>
-   <table class="nob" style="margin-top:3px"><tr><td style="width:25%">Tandatangan :<br><br>.............................</td><td style="width:28%">Nama :<br>${f(D.nama.toUpperCase())}</td><td style="width:20%">Tarikh dan Masa :<br>${f(ts)}</td><td>No. Telefon dan Emel :<br>${f(D.tel)}${D.emel?'<br>'+f(D.emel):''}</td></tr></table></div>
-  <table class="nob small" style="margin-top:3px"><tr><td style="width:62px;font-weight:700">MAKLUMAN :</td><td style="font-weight:700">
-   1. Rujukan kendiri ini adalah SULIT dan hanya digunakan oleh Unit Psikologi Kaunseling.<br>
-   2. Semua Rujukan Akan Diberi Respon Tiga (3) Hari Bekerja Dari Tarikh Rujukan Diterima.<br>
-   3. Tarikh Temujanji Akan Ditentukan Oleh Pegawai Psikologi Yang Bertugas.<br>
-   4. Jika anda dalam krisis atau terfikir untuk mencederakan diri, JANGAN tunggu temujanji: hubungi 999 / Jabatan Kecemasan terdekat atau Talian HEAL 15555.<br>
-   <span style="font-weight:400">*Borang dijana melalui MyRehatMinda (JKN Kedah) pada ${ts}.</span></td></tr></table>
-  </div>`;
-  const B=['Kemahiran komunikasi interpersonal','Motivational interviewing','Kemahiran strategi daya tindak','Terapi keluarga dan perkahwinan','Pengurusan kendiri (self-help)','Kemahiran Penyesuaian (Adjustment)','Kemahiran keibubapaan','Pengurusan kemarahan','Psiko-pendidikan','Kedukaan dan kehilangan','Hipnosis','Pengurusan stres','Pengurusan kewangan','Pengurusan tekanan','Terapi relaksasi','Modifikasi tingkah laku','Pembangunan kerjaya','Psiko-spritual','Intervensi Krisis','Intervensi Konflik','Terapi seni ekspresif','Lain-Lain. Nyatakan:'];
-  const rows=[]; for(let i=0;i<B.length;i+=3) rows.push(`<tr>${B.slice(i,i+3).map(x=>`<td style="border:none">${ck(false,x)}</td>`).join('')}</tr>`);
-  const p2=`<div class="page">
-   <table class="nob"><tr><td><b>Lampiran 1 (samb…)</b></td><td style="text-align:right"><div class="ver" style="display:inline-block">BKI/1/11 · VERSI 2024</div></td></tr></table>
-   <div class="ttl" style="margin:6px 0;font-weight:700;font-size:11pt">KEGUNAAN UNIT PSIKOLOGI KAUNSELING</div>
-   <div class="sec"><b>B) CADANGAN PELAN INTERVENSI KAUNSELING</b><table class="nob" style="margin-top:4px">${rows.join('')}</table></div>
-   <div class="sec"><b>C) TERIMA BORANG RUJUKAN DAN TINDAKAN</b>
-    <table class="grid4" style="margin-top:4px"><tr><td style="height:16mm">Tarikh Rujukan Diterima/ Nama Penerima :</td><td>Tarikh Respon/ Masa :</td><td>Tarikh dan Masa Temujanji :</td><td>No. Daftar Kes :</td></tr></table>
-    <table style="margin-top:4px"><tr><td style="height:12mm">Nama Pegawai Psikologi yang Mengendalikan Kes :</td></tr>
-    <tr><td style="height:40mm">Ulasan Pegawai Psikologi yang Mengendalikan Kes :</td></tr>
-    <tr><td style="height:16mm">Tandatangan dan Cop :</td></tr><tr><td style="height:16mm">Tandatangan Ketua Unit Psikologi Kaunseling :</td></tr></table></div>
-  </div>`;
-  return p1+p2;
-}
-function printHTML(html){ const pr=$('#printRoot'); pr.innerHTML=html; document.body.classList.add('print-mode');
-  const done=()=>{ document.body.classList.remove('print-mode'); window.removeEventListener('afterprint',done); };
-  window.addEventListener('afterprint',done); setTimeout(()=>{ window.print(); setTimeout(done,1500); },100); }
-
-/* =====================================================================
- ► Audit Tangki Tenaga (dipindah dari versi asal)
-===================================================================== */
-const quizData=[
- {id:'fizikal',title:'Tangki Fizikal',short:'Fizikal',icon:'fa-running',color:'orange',questions:["Saya mendapat tidur yang mencukupi hampir setiap hari.","Saya bangun pagi dengan rasa segar dan bertenaga.","Saya menjaga pemakanan dengan baik dan teratur.","Saya melakukan aktiviti fizikal sekurang-kurangnya 2–3 kali seminggu.","Badan saya jarang terasa lesu tanpa sebab yang jelas.","Saya mengambil masa rehat yang mencukupi ketika bekerja.","Pernafasan saya terasa tenang dan tidak laju sepanjang hari.","Saya menjaga hidrasi dengan minum air secukupnya.","Saya mampu melakukan aktiviti harian tanpa keletihan melampau.","Kesihatan fizikal saya berada dalam keadaan baik."]},
- {id:'mental',title:'Tangki Mental',short:'Mental',icon:'fa-brain',color:'blue',questions:["Saya dapat fokus dengan baik pada tugasan yang sedang dilakukan.","Fikiran saya jarang dipenuhi ruminasi atau overthinking.","Saya mempunyai perancangan harian yang jelas.","Saya mampu membuat keputusan tanpa rasa terlalu terbeban.","Saya dapat mengawal pemikiran negatif dengan baik.","Saya tahu keutamaan utama dalam hidup saya ketika ini.","Saya berasa jelas tentang matlamat jangka pendek saya.","Saya jarang merasa keletihan mental yang melampau.","Saya memberi ruang untuk refleksi diri secara berkala.","Saya mampu menenangkan fikiran apabila berasa tertekan."]},
- {id:'emosi',title:'Tangki Emosi',short:'Emosi',icon:'fa-heart',color:'pink',questions:["Saya berasa disayangi dan disokong oleh orang sekeliling.","Saya mampu meluahkan emosi dengan cara yang sihat.","Saya mengamalkan kesyukuran dalam kehidupan harian.","Saya jarang menyimpan dendam atau kemarahan berpanjangan.","Saya berasa hidup saya mempunyai makna.","Saya dapat mengawal emosi apabila berhadapan konflik.","Saya berasa gembira sekurang-kurangnya beberapa kali dalam seminggu.","Saya mengamalkan self-compassion ketika melakukan kesilapan.","Saya jarang merasa kesunyian yang mendalam.","Emosi saya secara keseluruhan stabil."]},
- {id:'tingkahlaku',title:'Tangki Tingkah Laku',short:'Tingkah Laku',icon:'fa-users',color:'green',questions:["Saya mempunyai rutin harian yang konsisten.","Saya aktif melakukan aktiviti yang bermakna.","Saya tidak menangguhkan kerja penting secara berlebihan.","Saya terlibat dalam interaksi sosial secara berkala.","Saya mencuba perkara baru untuk perkembangan diri.","Saya memberi ganjaran sihat kepada diri selepas mencapai sesuatu.","Saya mampu bangun dan bertindak walaupun tidak bermotivasi.","Saya tidak terlalu bergantung kepada gajet untuk mengisi masa.","Saya mengambil tindakan apabila berdepan masalah.","Tingkah laku harian saya membantu meningkatkan kesejahteraan diri."]}
-];
-const actionPlans={
- fizikal:["Pemakanan seimbang & mencukupi","Tidur berkualiti 7–8 jam","Hidrasi mencukupi","Senaman ringan berkala","Rehat berkala semasa kerja","Pendedahan cahaya matahari pagi","Pernafasan dalam & relaksasi","Pemeriksaan kesihatan berkala","Postur badan yang baik","Jadual harian konsisten"],
- mental:["Fokus pada satu tugasan (single-tasking)","Perancangan harian jelas","Reframing kognitif","Pembelajaran perkara baru","Time blocking","Menetapkan keutamaan","Jurnal refleksi","Membaca bahan inspirasi","Mindfulness kognitif","Sasaran jangka pendek realistik"],
- emosi:["Sokongan sosial","Amalan kesyukuran","Ekspresi emosi sihat","Memaafkan","Aktiviti spiritual","Sentuhan kasih sayang","Humor & ketawa","Muzik menenangkan","Self-compassion","Aktiviti yang memberi makna"],
- tingkahlaku:["Tingkah laku aktif","Rutin harian teratur","Aktiviti fizikal ringan","Membantu orang lain","Terlibat dalam komuniti","Aktiviti kreatif","Cabaran kecil harian","Pencapaian mikro","Pengurusan masa berstruktur","Self-reward sihat"]
-};
-const compassionExamples=[
- {bad:"Aku memang tak berguna.",good:"Aku sedang belajar. Semua orang buat silap.",context:"Gagal melakukan sesuatu tugas"},
- {bad:"Aku lemah sebab tak mampu handle semua.",good:"Aku penat kerana aku telah berusaha. Aku perlukan rehat.",context:"Rasa penat melampau"},
- {bad:"Kenapa aku tak boleh berhenti fikir?",good:"Ini hanya fikiran, bukan realiti. Aku boleh perlahan-lahan lepaskan.",context:"Overthinking / Ruminasi"},
- {bad:"Hidup aku dah hancur.",good:"Ini pengalaman yang sukar, tapi bukan penamat.",context:"Menghadapi kegagalan"},
- {bad:"Orang lain lebih hebat dari aku.",good:"Setiap orang ada perjalanan sendiri, termasuk aku.",context:"Membandingkan diri"},
- {bad:"Aku memang teruk.",good:"Kritikan ini mungkin ada, tapi ia tidak menentukan nilai diri aku.",context:"Dikritik oleh orang lain"}
-];
-const Audit=(()=>{
-  let A; const fresh=()=>({step:'intro',name:'',sec:0,resp:Object.fromEntries(quizData.map(s=>[s.id,Array(10).fill(0)])),counted:false});
-  const R=()=>$('#auditRoot');
-  const EM=[{v:1,i:'😭',l:'Sangat Tidak Setuju'},{v:2,i:'🙁',l:'Tidak Setuju'},{v:3,i:'😐',l:'Neutral'},{v:4,i:'🙂',l:'Setuju'},{v:5,i:'🤩',l:'Sangat Setuju'}];
-  function render(){ const r=R();
-    if(A.step==='intro'){ r.innerHTML=`<div class="text-center py-4 fade-in"><h1 class="text-4xl md:text-5xl font-extrabold text-purple-700 mb-6">Audit Tangki Tenaga 🔋</h1>
-      <div class="bg-indigo-50 border-l-8 border-indigo-500 p-6 text-left rounded-r-3xl mb-8 max-w-3xl mx-auto"><h3 class="text-xl font-bold text-indigo-800 mb-3"><i class="fas fa-info-circle"></i> Apa itu Audit Tangki Tenaga?</h3>
-      <p class="mb-4">Seperti kenderaan perlukan minyak, kita juga ada 'tangki tenaga' yang perlu diisi. Audit ini mengukur 4 dimensi: 🏃 Fizikal, 🧠 Mental, ❤️ Emosi dan 🤝 Tingkah Laku, untuk mengenal pasti punca kelesuan (burnout) seawal mungkin.</p></div>
-      <div class="max-w-md mx-auto text-left bg-white/80 p-6 rounded-3xl mb-6 shadow-lg"><label class="lbl">Nama panggilan (pilihan, tidak disimpan)</label><input id="auN" class="inp" value="${esc(A.name)}" placeholder="Cth: Adibah Hebat"></div>
-      <button id="auGo" class="btn-bounce bg-gradient-to-r from-purple-500 to-indigo-500 text-white text-xl font-bold py-4 px-12 rounded-full shadow-xl">Mulakan Audit <i class="fas fa-arrow-right ml-2"></i></button></div>`;
-      $('#auGo',r).onclick=()=>{ A.name=$('#auN',r).value.trim(); A.step='quiz'; A.sec=0; render(); };
-    } else if(A.step==='quiz'){ const s=quizData[A.sec]; const answered=Object.values(A.resp).flat().filter(Boolean).length;
-      r.innerHTML=`<div class="mb-6 bg-white/60 p-4 rounded-2xl"><div class="flex justify-between text-sm font-bold mb-2"><span><i class="fas fa-route text-purple-500"></i> Perjalanan Audit</span><span>${Math.round(answered/40*100)}%</span></div><div class="w-full bg-gray-200 rounded-full h-4"><div class="bg-gradient-to-r from-purple-400 via-pink-500 to-blue-500 h-4 rounded-full" style="width:${answered/40*100}%"></div></div></div>
-      <div class="flex items-center justify-between mb-6"><h2 class="text-3xl font-extrabold text-${s.color}-500">${s.title}</h2><div class="text-3xl bg-${s.color}-500 text-white w-14 h-14 flex items-center justify-center rounded-2xl"><i class="fas ${s.icon}"></i></div></div>
-      <p class="bg-yellow-50 border-l-4 border-yellow-500 p-3 rounded-r-xl mb-6">Nilai berdasarkan keadaan diri dalam <b>2 minggu terakhir</b>.</p>
-      ${s.questions.map((q,i)=>`<div class="bg-white/70 p-5 rounded-3xl shadow-sm mb-4"><p class="font-bold mb-4 text-gray-800"><span class="bg-${s.color}-100 text-${s.color}-600 rounded-full px-2 mr-2">${i+1}</span>${q}</p>
-        <div class="flex justify-between gap-2 max-w-2xl mx-auto">${EM.map(e=>`<div class="emoji-radio text-center flex-1"><input type="radio" name="q${i}" id="q${i}v${e.v}" ${A.resp[s.id][i]===e.v?'checked':''} data-q="${i}" data-v="${e.v}"><label for="q${i}v${e.v}"><div class="emoji-wrapper bg-gray-50"><div class="text-3xl">${e.i}</div></div><div class="emoji-text text-[10px] md:text-xs text-gray-500 h-8">${e.l}</div></label></div>`).join('')}</div></div>`).join('')}
-      <div class="flex justify-between mt-8"><button id="auB" class="btn-bounce bg-white font-bold py-3 px-8 rounded-full border-2 ${A.sec?'':'invisible'}"><i class="fas fa-arrow-left mr-2"></i>Kembali</button><button id="auNx" class="btn-bounce bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-3 px-10 rounded-full shadow-lg">${A.sec===3?'Lihat Keputusan':'Seterusnya'} <i class="fas fa-arrow-right ml-2"></i></button></div>`;
-      $$('input[data-q]',r).forEach(i=>i.onchange=()=>{ A.resp[s.id][+i.dataset.q]=+i.dataset.v; });
-      $('#auB',r).onclick=()=>{ A.sec--; render(); };
-      $('#auNx',r).onclick=()=>{ if(A.resp[s.id].includes(0)) return alert('Sila jawab semua soalan dalam bahagian ini.'); if(A.sec<3){A.sec++;render();} else { A.step='result'; render(); } };
-    } else if(A.step==='result'){ if(!A.counted){ A.counted=true; Stats.bump(['audits']); }
-      for(let i=0;i<50;i++){ const c=document.createElement('div'); c.className='confetti'; c.style.left=Math.random()*100+'vw'; c.style.animationDuration=(Math.random()*3+2)+'s'; c.style.background=['#ff4d4d','#ff9933','#ffcc00','#3399ff','#33cc33'][i%5]; document.body.appendChild(c); setTimeout(()=>c.remove(),5000); }
-      let total=0; const cards=quizData.map((s,i)=>{ const sc=A.resp[s.id].reduce((a,b)=>a+b,0); total+=sc;
-        const it= sc>=41?{t:'Sangat Penuh',c:'#10b981',b:'bg-green-200 text-green-800'}: sc>=31?{t:'Stabil',c:'#3b82f6',b:'bg-blue-200 text-blue-800'}: sc>=21?{t:'Perlu Perhatian',c:'#f59e0b',b:'bg-yellow-200 text-yellow-800'}:{t:'Risiko Tinggi',c:'#ef4444',b:'bg-red-200 text-red-800'};
-        return `<div class="bg-white/70 p-6 rounded-3xl shadow-lg pop-in" style="animation-delay:${i*.1}s"><div class="text-center font-bold text-xl text-${s.color}-500 mb-4"><i class="fas ${s.icon}"></i> ${s.short}</div>
-          <div class="tank-container mb-4"><div class="tank-liquid" data-h="${sc/50*100}" style="height:0;background:${it.c}"></div></div>
-          <div class="text-center"><span class="text-3xl font-extrabold">${sc}<span class="text-lg text-gray-400">/50</span></span><div class="mt-2 ${it.b} text-xs font-bold px-3 py-1 rounded-full">${it.t}</div></div>
-          <ul class="text-sm space-y-2 mt-4">${[0,3,8].map(k=>`<li class="bg-white p-2 rounded-lg border"><i class="fas fa-check-circle text-green-500"></i> ${actionPlans[s.id][k]}</li>`).join('')}</ul></div>`; }).join('');
-      r.innerHTML=`<div class="text-center mb-10 fade-in"><div class="inline-block bg-green-100 text-green-600 px-6 py-2 rounded-full font-bold text-sm mb-3">⭐ AUDIT SELESAI ⭐</div><h2 class="text-4xl font-extrabold text-gray-800 mb-2">Laporan Prestasi Tangki</h2><p class="text-xl text-gray-600">${A.name?`Tahniah <b class="text-purple-600">${esc(A.name)}</b>! `:''}Ini status bateri kehidupan anda.</p></div>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">${cards}</div>
-      <div class="bg-white/80 p-6 rounded-3xl mb-8 shadow-xl"><div class="flex flex-col md:flex-row justify-between items-center mb-4 border-b pb-4"><div><h3 class="text-2xl font-bold">Jumlah Keseluruhan</h3><p class="text-sm text-gray-500">Min: 40 | Maks: 200</p></div><div class="text-4xl font-extrabold text-indigo-700 bg-indigo-100 px-6 py-3 rounded-2xl">${total} / 200</div></div>
-      <p class="text-sm"><b class="text-red-500">⚠️ Kitaran bahaya:</b> Mental fatigue → Emotional depletion → Behavioral withdrawal → <b>Burnout kronik</b>. Tangki fizikal penuh <b>tidak menjamin</b> tangki mental & emosi penuh.</p>
-      ${total<120?'<p class="mt-3 bg-pink-50 border border-pink-200 p-3 rounded-xl text-sm">Skor anda agak rendah. Pertimbangkan <a href="#/saringan" class="font-bold text-pink-700 underline">Are You OK? Jom Mulakan Saringan</a> untuk semakan lanjut.</p>':''}</div>
-      <div class="text-center"><button id="auAP" class="btn-bounce bg-gradient-to-r from-green-400 to-green-600 text-white font-bold py-4 px-10 rounded-full shadow-xl text-xl">Jom Bina Pelan Tindakan <i class="fas fa-clipboard-list ml-2"></i></button></div>`;
-      setTimeout(()=>$$('.tank-liquid',r).forEach(e=>e.style.height=e.dataset.h+'%'),300);
-      $('#auAP',r).onclick=()=>{ A.step='plan'; render(); };
-    } else if(A.step==='plan'){ r.innerHTML=`<div class="text-center mb-8 fade-in"><span class="text-5xl block mb-3">🍄</span><h2 class="text-4xl font-extrabold mb-2">Kedai Power-Up Anda</h2><p class="text-lg text-gray-600">Pilih tindakan yang anda <b>MAHU</b> dan <b>MAMPU</b> lakukan minggu ini.</p></div>
-      <div class="grid md:grid-cols-2 gap-6">${quizData.map(s=>`<div class="bg-${s.color}-50 p-6 rounded-3xl border-2 border-${s.color}-200"><h3 class="text-2xl font-extrabold text-${s.color}-600 mb-4"><i class="fas ${s.icon}"></i> Power-up ${s.short}</h3><div class="space-y-2">${actionPlans[s.id].map(it=>`<label class="flex items-center gap-3 p-3 bg-white/70 rounded-xl cursor-pointer"><input type="checkbox" class="w-5 h-5"><span class="text-sm font-semibold">${it}</span></label>`).join('')}</div></div>`).join('')}</div>
-      <div class="text-center mt-10 bg-pink-50 p-6 rounded-3xl border-2 border-pink-200"><h3 class="text-2xl font-bold text-pink-700 mb-3">Perlukan kuasa tambahan?</h3><button id="auSC" class="btn-bounce bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold py-4 px-10 rounded-full shadow-lg text-xl">Senjata Rahsia: Self-Compassion <i class="fas fa-magic ml-2"></i></button></div>`;
-      $('#auSC',r).onclick=()=>{ A.step='compassion'; render(); };
-    } else if(A.step==='compassion'){ r.innerHTML=`<h2 class="text-4xl font-extrabold text-center mb-6 text-pink-600 fade-in">💖 Kuasa Self-Compassion</h2>
-      <div class="bg-white/90 p-6 rounded-3xl mb-8 shadow-lg"><p class="text-sm font-bold text-indigo-500 mb-3 uppercase">3 Komponen Utama (Kristin Neff):</p><ul class="space-y-2"><li><b>Self-kindness:</b> Bercakap lembut dengan diri sendiri.</li><li><b>Common humanity:</b> Sedar bahawa semua orang mengalami kesukaran.</li><li><b>Mindfulness:</b> Sedar perasaan sendiri tanpa menghakimi.</li></ul></div>
-      <h3 class="text-2xl font-bold mb-4 text-center">Transformasi Corak Fikiran</h3>
-      <div class="space-y-4 mb-10">${compassionExamples.map(c=>`<div class="bg-white/80 p-5 rounded-3xl border-l-8 border-pink-400 grid md:grid-cols-4 gap-4 items-center"><div class="font-extrabold text-center">${c.context}</div><div class="md:col-span-1 bg-red-50 p-4 rounded-2xl"><span class="text-xs font-bold text-red-500 block">👿 Suara Kritikan</span><i>"${c.bad}"</i></div><div class="md:col-span-2 bg-green-50 p-4 rounded-2xl"><span class="text-xs font-bold text-green-600 block">👼 Self-Compassion</span><b>"${c.good}"</b></div></div>`).join('')}</div>
-      <div class="bg-gradient-to-br from-purple-900 to-blue-900 text-white p-8 rounded-3xl text-center mb-8"><h2 class="text-2xl md:text-3xl font-bold italic">"Cara kita bercakap dengan diri sendiri akan menentukan sama ada kita sembuh... atau semakin luka."</h2></div>
-      <div class="text-center flex flex-col md:flex-row justify-center gap-4"><a href="#/menu" class="btn-bounce bg-white border-2 font-bold py-3 px-8 rounded-full">Menu Utama</a><a href="#/games" class="btn-bounce bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-bold py-3 px-8 rounded-full">Seterusnya: X-Break 🧠</a></div>`;
-    }
-    window.scrollTo({top:0,behavior:'smooth'});
-  }
-  return { show(){ if(!A||A.step==='compassion') A=fresh(); render(); } };
-})();
-
-/* =====================================================================
- ► Router
-===================================================================== */
-function route(){
-  closeGame();
-  const [view='menu', arg] = (location.hash.replace(/^#\/?/,'')||'menu').split('/');
-  const map={menu:'menu',games:'games',game:'game',saringan:'saringan',rujukan:'rujukan',audit:'audit',stats:'stats'};
-  const v=map[view]||'menu';
-  $$('.view').forEach(s=>s.classList.toggle('active', s.id==='view-'+v));
-  if(v==='games') renderGamesGrid();
-  if(v==='game') openGame(arg);
-  if(v==='saringan') Saringan.show();
-  if(v==='rujukan') Rujukan.show();
-  if(v==='audit') Audit.show();
-  if(v==='stats') Stats.renderPage();
-  if(v!=='saringan'&&v!=='rujukan'&&v!=='audit') window.scrollTo({top:0,behavior:'smooth'});
-}
-window.addEventListener('hashchange', route);
-renderGamesGrid(); route(); Stats.init(); loadExtraGames();
-</script>
-</body>
-</html>
+   <tr><td class="h">4) NO.KP / PASPORT :</td><td>${f(D.kp)}</td><td class="h" style="width:12%">
